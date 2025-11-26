@@ -1,0 +1,99 @@
+<?php 
+
+require_once(__DIR__ . "/../model/Pokemon.php");
+require_once(__DIR__ . "/../controller/PokemonController.php");
+require_once (__DIR__ . "/../controller/HabilidadeController.php");
+require_once(__DIR__ . "/../controller/GeracaoController.php");
+
+$nome = "";
+//Capturar os dados do formulário
+$id = trim($_POST['id']) ? $_POST['id'] : null;
+$nome     =  trim($_POST['nome']) ? $_POST['nome'] : null;
+$descricao     =  trim($_POST['descricao']) ? $_POST['descricao'] : null;
+$tipo1     =  trim($_POST['tipo1']) ? $_POST['tipo1'] : null;
+$tipo2     =  trim($_POST['tipo2']) ? $_POST['tipo2'] : null;
+$link     =  trim($_POST['link']) ? $_POST['link'] : null;
+$evolucao = is_numeric($_POST['evolucao']) ? $_POST['evolucao'] : null;
+$geracaoAjax = $_POST['geracao'] ? $_POST['geracao'] : NULL;
+
+//Criar o objeto
+if($id == 0){
+    $pokemon = new Pokemon();
+    $pokemon->setNome($nome);
+    $pokemon->setDescricao($descricao);
+    $pokemon->setTipo1($tipo1);
+    $pokemon->setTipo2($tipo2);
+    $pokemon->setLink($link);
+    $pokemon->setEvolucao($evolucao);
+
+    $geracaoCont = new GeracaoController();
+    $idGeracao = $geracaoCont->pegaIdPorAni($geracaoAjax);
+
+    if($idGeracao) {
+        $geracao = new Geracao();
+        $geracao->setId($idGeracao);
+        $pokemon->setGeracao($geracao);
+    } else {
+        $geracao = new Geracao();
+        $geracao->setId(NULL);
+        $pokemon->setGeracao($geracao);
+    }
+
+    $habilidadeCont = new HabilidadeController();
+    $habilidade = $habilidadeCont->buscarPorTipo($tipo1);
+    if($habilidade) {
+        $pokemon->setHabilidade($habilidade);
+    } else {
+        $habilidade = new Habilidade();
+        $habilidade->setId(1);
+        $pokemon->setHabilidade($habilidade);
+    }
+
+    $pokemonCont = new PokemonController();
+    $erros = $pokemonCont->inserir($pokemon);
+
+} else {
+    $pokemon = new Pokemon();
+    $pokemon->setId($id);
+    $pokemon->setNome($nome);
+    $pokemon->setDescricao($descricao);
+    $pokemon->setLink($link);
+    $pokemon->setTipo1($tipo1);
+    $pokemon->setTipo2($tipo2);
+    $pokemon->setEvolucao($evolucao);
+
+    //Geracação do Pokémon
+    $geracaoCont = new GeracaoController();
+    $idGeracao = $geracaoCont->pegaIdPorAni($geracaoAjax);
+
+    if($idGeracao) {
+        $geracao = new Geracao();
+        $geracao->setId($idGeracao);
+        $pokemon->setGeracao($geracao);
+    } else {
+        $geracao = new Geracao();
+        $geracao->setId('1');
+        $pokemon->setGeracao($geracao);
+    }
+
+    //Habilidades do Pokémon
+    $habilidadeCont = new HabilidadeController();
+    $habilidade = $habilidadeCont->buscarPorTipo($tipo1);
+    if($habilidade) {
+        $pokemon->setHabilidade($habilidade);
+    } else {
+        $habilidade = new Habilidade();
+        $habilidade->setId(1);
+        $pokemon->setHabilidade($habilidade);
+    }
+    
+    //2- Chamar o controller para alterar
+    $pokemonCont = new PokemonController();
+    $erros = $pokemonCont->alterar($pokemon);
+}
+
+$msgErro = "";
+if($erros)
+    $msgErro = implode("<br>", $erros);
+
+echo $msgErro;
